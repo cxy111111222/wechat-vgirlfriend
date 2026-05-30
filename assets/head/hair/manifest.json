@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "description": "Avatar Studio 头发资产库（与场景 assets/library 分离）",
+  "license_note": "请仅放入可商用/ CC0 发型 GLB；文件名见 README",
+  "default": "long_01",
+  "assets": {
+    "short_01": {
+      "file": "short_01.glb",
+      "style": "short",
+      "source": "KurtKUT/MODEL3D TestWebALL (shortest mesh)",
+      "notes": "已弃用：烘焙立方体占位，管线会自动改用程序化发帽",
+      "deprecated": true
+    },
+    "long_01": {
+      "file": "long_01.glb",
+      "style": "long",
+      "source": "KurtKUT/MODEL3D ForWebNewA",
+      "notes": "长发"
+    },
+    "hair_long_01": {
+      "file": "hair_long_01.glb",
+      "style": "long",
+      "source": "程序生成",
+      "notes": "优雅长发款式1"
+    },
+    "hair_short_01": {
+      "file": "hair_short_01.glb",
+      "style": "short",
+      "source": "程序生成",
+      "notes": "清爽短发款式1"
+    },
+    "hair_bob_01": {
+      "file": "hair_bob_01.glb",
+      "style": "bob",
+      "source": "程序生成",
+      "notes": "优雅波波头款式1"
+    }
+  }
+}

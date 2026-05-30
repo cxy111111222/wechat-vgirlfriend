@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "flowers": [
+    {
+      "species": "cherry_blossom",
+      "path": "flowers/cherry_blossom.blend",
+      "tags": ["樱花", "spring", "pink", "tree", "花"],
+      "max_instances": 30
+    },
+    {
+      "species": "lavender",
+      "path": "flowers/lavender.blend",
+      "tags": ["薰衣草", "purple", "field", "花"],
+      "max_instances": 80
+    },
+    {
+      "species": "rose",
+      "path": "flowers/rose.blend",
+      "tags": ["玫瑰", "red", "花"],
+      "max_instances": 40
+    },
+    {
+      "species": "sunflower",
+      "path": "flowers/sunflower.blend",
+      "tags": ["向日葵", "yellow", "花"],
+      "max_instances": 25
+    },
+    {
+      "species": "tulip",
+      "path": "flowers/tulip.blend",
+      "tags": ["郁金香", "花"],
+      "max_instances": 60
+    }
+  ],
+  "props": [
+    { "kind": "pine_tree", "tags": ["松", "杉", "森林", "树"] },
+    { "kind": "broad_tree", "tags": ["树", "乔木", "公园"] },
+    { "kind": "palm_tree", "tags": ["棕榈", "海滩"] },
+    { "kind": "rock", "tags": ["石头", "岩石", "石"] },
+    { "kind": "boulder", "tags": ["巨石", "岩"] },
+    { "kind": "bench", "tags": ["长椅", "凳", "椅"] },
+    { "kind": "street_lamp", "tags": ["路灯", "灯柱", "灯"] },
+    { "kind": "pavilion", "tags": ["亭子", "凉亭", "亭"] },
+    { "kind": "fence", "tags": ["栅栏", "围栏"] },
+    { "kind": "grass_patch", "tags": ["草", "草地"] },
+    { "kind": "pond", "tags": ["湖", "池", "水"] },
+    { "kind": "low_wall", "tags": ["墙", "矮墙", "围边"] }
+  ],
+  "environments": [
+    { "preset": "spring_meadow_overcast", "path": "environments/spring_meadow.blend" },
+    { "preset": "summer_garden_bright", "path": "environments/summer_garden.blend" },
+    { "preset": "forest_floor", "path": "environments/forest.blend" },
+    { "preset": "urban_plaza", "path": "environments/urban.blend" },
+    { "preset": "beach_sand", "path": "environments/beach.blend" },
+    { "preset": "courtyard_stone", "path": "environments/courtyard.blend" }
+  ]
+}

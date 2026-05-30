@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "head_dsl.v1.json",
+  "title": "Head DSL v1",
+  "type": "object",
+  "required": ["version", "pipeline", "session_id", "sources", "output_dir"],
+  "properties": {
+    "version": { "type": "string", "const": "1.0" },
+    "pipeline": {
+      "type": "string",
+      "enum": ["photo_head_emoca", "photo_head_bust", "photo_head_landmark"]
+    },
+    "mesh_path": { "type": "string" },
+    "texture_path": { "type": "string" },
+    "normal_path": { "type": ["string", "null"] },
+    "landmarks_meta": { "type": ["object", "null"] },
+    "session_id": { "type": "string" },
+    "sources": {
+      "type": "object",
+      "required": ["front"],
+      "properties": {
+        "front": { "type": "string" },
+        "side": { "type": ["string", "null"] }
+      }
+    },
+    "options": {
+      "type": "object",
+      "properties": {
+        "include_neck": { "type": "boolean" },
+        "add_eyes": { "type": "boolean" },
+        "target_tris": { "type": "integer" },
+        "photo_projection": { "type": "boolean" },
+        "use_rig_transfer": { "type": "boolean" },
+        "morphs": { "type": "array", "items": { "type": "string" } },
+        "animations": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "output_dir": { "type": "string" }
+  }
+}

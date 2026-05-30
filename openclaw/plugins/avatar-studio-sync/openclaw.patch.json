@@ -1,0 +1,25 @@
+{
+  "gateway": {
+    "http": {
+      "endpoints": {
+        "chatCompletions": {
+          "enabled": true
+        }
+      }
+    }
+  },
+  "plugins": {
+    "entries": {
+      "avatar-studio-sync": {
+        "enabled": true,
+        "config": {
+          "studioUrl": "http://127.0.0.1:8000",
+          "enabledChannels": ["openclaw-weixin"]
+        },
+        "hooks": {
+          "allowConversationAccess": true
+        }
+      }
+    }
+  }
+}

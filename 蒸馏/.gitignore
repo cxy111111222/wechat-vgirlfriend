@@ -1,0 +1,11 @@
+.env
+config.yaml
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+dist/
+*.egg-info/
+.cursor/skills/*/
+!/.cursor/skills/.gitkeep
+data/
