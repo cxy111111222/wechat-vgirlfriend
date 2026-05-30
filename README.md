@@ -1,145 +1,219 @@
-# AI 场景 3D
+# Avatar Studio · 微信 AI 女友
 
-自然语言描述户外场景 → **Scene DSL** → **Blender 4.2** 无头建模 → 浏览器 **GLB 预览** → 下载 `.blend` / `.glb`。
+上传正面照生成 3D 头像 → 网页聊天 / 微信聊天 → 实时口型同步 + 语音合成 + 蒸馏人设。
 
 ---
 
-## 快速启动（完整流程）
+## 功能一览
 
-### 1. 启动后端 API
-
-```powershell
-cd c:\Users\1\Desktop\3d
-python -m venv .venv
-.\.venv\Scripts\activate
-pip install -r requirements.txt -r requirements-dev.txt
-uvicorn api.main:app --reload --host 0.0.0.0 --port 8000
-```
-
-### 2. 启动前端开发服务器
-
-```powershell
-cd c:\Users\1\Desktop\3d\web
-npm install
-npm run dev
-```
-
-### 3. 启动 OpenClaw Gateway（微信同步）
-
-```powershell
-# 设置 Node.js 环境变量
-$env:Path = "C:\Program Files\nodejs;$env:APPDATA\npm;" + $env:Path
-
-# 检查 Node.js 版本
-node --version
-
-# 启动 OpenClaw Gateway
-openclaw gateway run --force
-```
-
-### 4. 访问应用
-
-- 主页面：http://localhost:5173
-- Avatar Studio：http://localhost:5173/studio
-- 健康检查：http://localhost:8000/health
-
-| 文档 | 用途 |
+| 模块 | 说明 |
 |------|------|
-| [docs/AVATAR.md](docs/AVATAR.md) | **Avatar Studio SSOT** — 3D 头像、聊天、OpenClaw、语音 |
-| [docs/AVATAR_HEAD.md](docs/AVATAR_HEAD.md) | 头模型 / EMOCA 流水线（Agent-A） |
-| [docs/AVATAR_VOICE.md](docs/AVATAR_VOICE.md) | GPT-SoVITS 语音克隆（Agent-B） |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 模块职责、数据流、DSL 一览 |
-| [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md) | 待办与里程碑 |
-| [docs/AI_FLOWER_SCENE_3D.md](docs/AI_FLOWER_SCENE_3D.md) | 产品愿景与部署设计（历史 SSOT） |
+| **3D 头像生成** | 上传照片 → MediaPipe 人脸检测 → Blender 建模 → GLB 预览，含 morph targets（张嘴、微笑、皱眉等） |
+| **实时唇形同步** | 基于 viseme + AU 的音频驱动口型动画，支持 jaw_open / mouth_smile / mouth_frown 等形变键 |
+| **语音合成 (TTS)** | GPT-SoVITS 语音克隆 + Edge TTS 降级，上传参考音即可克隆声音 |
+| **网页聊天** | Vue3 + WebSocket 实时对话，头像随语音自动张嘴 |
+| **微信集成** | 通过 OpenClaw Gateway 同步微信消息，人在微信聊、头像在网页动 |
+| **人设蒸馏** | 从微信聊天记录提取语料 → DeepSeek 蒸馏风格 → 部署到 OpenClaw Agent |
+| **Poly Haven 资产库** | 启动时自动同步 CC0 3D 模型（树木、花卉、建筑等） |
 
 ---
 
-## 功能
+## 系统架构
 
-- **新建场景**：公园、森林、海滩、城市、庭院、花卉等
-- **增量 enrich**：在上一版 `scene.blend` 上追加/删除物体或改环境
-- **本地预览**：`.work/` + API `/files/...`
-- **LLM / stub**：有 Key 走 DeepSeek 等；无 Key 用 `scene_planner` 规则生成
-- **开发模式**：`RUN_WORKER_SYNC=true` 时无需 Redis
-- **资产库**：启动时自动从 [Poly Haven](https://polyhaven.com)（CC0）同步 glTF 模型；有库时优先 `place_asset`，否则回退程序化 `spawn_prop`
-
----
-
-## 资产库（Poly Haven 自动同步）
-
-首次启动 API 或执行 `python scripts/sync_assets.py --force` 会下载户外相关模型到 `assets/library/`（默认最多 35 个，可在 `.env` 调整）。
-
-| 变量 | 说明 | 默认 |
-|------|------|------|
-| `ASSET_AUTO_SYNC` | 启动时后台同步 | `true` |
-| `ASSET_SYNC_INTERVAL_HOURS` | 再次同步间隔（小时） | `168` |
-| `ASSET_SYNC_MAX_COUNT` | 单次最多下载数量 | `35` |
-| `ASSET_MAX_POLYCOUNT` | 跳过高面数模型 | `120000` |
-| `ASSET_MAX_PACKAGE_MB` | 跳过过大包 | `12` |
-
-- 状态：`GET /health` → `asset_count`；`GET /api/v1/assets/status`
-- 手动同步：`POST /api/v1/assets/sync` 或 `python scripts/sync_assets.py --force`
+```
+┌──────────────┐     WebSocket      ┌──────────────┐
+│   Vue3 前端   │ ◄──────────────► │  FastAPI 后端  │
+│  localhost:   │                   │  localhost:   │
+│    5173       │   HTTP REST       │    8000       │
+└──────────────┘                   └──────┬───────┘
+                                          │
+                    ┌─────────────────────┼─────────────────────┐
+                    │                     │                     │
+              ┌─────▼─────┐    ┌─────────▼────────┐    ┌───────▼───────┐
+              │  Blender   │    │    DeepSeek LLM   │    │  GPT-SoVITS   │
+              │  无头建模   │    │   对话 / 蒸馏      │    │   语音合成     │
+              └───────────┘    └─────────────────┘    └───────────────┘
+                    │
+              ┌─────▼─────┐    ┌──────────────────┐
+              │  MediaPipe │    │  OpenClaw Gateway │
+              │  人脸检测   │    │   微信消息桥接     │
+              └───────────┘    └──────────────────┘
+```
 
 ---
 
-## 快速开始
+## 快速启动
+
+### 环境要求
+
+- Python 3.10+
+- Node.js 18+
+- Blender 4.2+（仅头像生成需要）
+- Redis（可选，开发模式可跳过）
+
+### 1. 克隆并配置环境
 
 ```powershell
-cd c:\Users\1\Desktop\3d
+cd avatar-studio
 python -m venv .venv
 .\.venv\Scripts\activate
-pip install -r requirements.txt -r requirements-dev.txt
+pip install -r requirements.txt
+
+# 配置环境变量
 copy .env.example .env
-# 编辑 .env：BLENDER_BIN、可选 LLM_API_KEY
+# 编辑 .env 填入 LLM_API_KEY（DeepSeek）、BLENDER_BIN 等
+```
 
-# 首次：生成空场景
-& "C:\Program Files\Blender Foundation\Blender 4.2\blender.exe" -b -P scripts/blender_create_empty_scene.py
+### 2. 启动后端
 
-# 终端 A
-uvicorn api.main:app --reload --host 0.0.0.0 --port 8000
+```powershell
+uvicorn api.main:app --host 0.0.0.0 --port 8000 --reload
+```
 
-# 终端 B
+### 3. 启动前端
+
+```powershell
 cd web
 npm install
 npm run dev
 ```
 
-打开 http://localhost:5173 → 生成场景 → 可 enrich 丰富。
+### 4. 打开浏览器
 
-健康检查：http://localhost:8000/health
+访问 http://localhost:5173 进入 Avatar Studio。
+
+---
+
+## 头像流水线
+
+```
+上传照片 → face_preprocess（对齐/裁剪）
+         → head_reconstruct（MediaPipe Landmark → OBJ）
+         → run_head_pipeline（Blender: 材质/形变键/UV/导出 GLB）
+         → AvatarViewer（Three.js 渲染 + 唇形同步）
+```
+
+形变键（morph targets）输出在 GLB 中：
+
+| 形变键 | 用途 |
+|--------|------|
+| `jaw_open` | 张嘴（唇形同步核心） |
+| `mouth_smile` | 微笑 |
+| `mouth_frown` | 嘟嘴/不高兴 |
+| `blink` | 眨眼 |
+| `brow_up` / `brow_down` | 眉毛 |
+| `eye_squint` | 眯眼 |
+| `cheek_puff` | 鼓腮 |
+
+---
+
+## 语音克隆
+
+```powershell
+# 1. 启动 GPT-SoVITS API（需单独部署）
+# 2. 在 Studio 界面上传参考音频 → 自动训练 → 合成
+```
+
+详见 [docs/AVATAR_VOICE.md](docs/AVATAR_VOICE.md)。
+
+---
+
+## 微信集成
+
+通过 OpenClaw Gateway 实现微信与网页共用同一会话：
+
+```powershell
+# 安装 OpenClaw
+npm install -g openclaw
+
+# 启动 Gateway
+openclaw gateway run --force
+
+# API 自动连接 gateway 并同步消息
+```
+
+微信消息会通过 WebSocket 实时推送到前端，头像同步表演。
+
+---
+
+## 人设蒸馏
+
+从微信聊天记录中提取你的说话风格，蒸馏为 OpenClaw Agent 人设：
+
+```
+微信数据库 → 语料提取 → DeepSeek 分析风格 → 生成人设 Prompt → 部署到 OpenClaw
+```
+
+详见 `蒸馏/` 目录。
 
 ---
 
 ## 目录结构
 
 ```
-api/                 FastAPI、会话、任务、/files
-orchestrator/        LLM、DSL 规范化、校验、场景规划
-  enums.py           白名单枚举
-  mapping.py         关键词 → 枚举
-  scene_planner.py   无 LLM 时的 stub DSL
-  summary_context.py enrich 场景摘要
-worker/              Blender 子进程与 DSL 执行
-  blender_scene.py   bpy 场景构建（程序化几何）
-  tasks.py           版本化输出、job.log
-schema/              scene_dsl.v1.json
-web/                 Vue3 + Three.js
-assets/              empty_scene.blend
-scripts/             初始化脚本
-.work/               运行时产物（gitignore）
-docs/                架构与路线图
+├── api/                     FastAPI 后端
+│   ├── routes/              路由（会话/头像/聊天/语音/人设）
+│   ├── services/            业务逻辑（TTS/任务队列/资产同步）
+│   ├── ws/                  WebSocket 实时通信
+│   └── config.py            配置（环境变量驱动）
+├── web/                     Vue3 前端
+│   └── src/studio/          Avatar Studio 页面
+│       ├── AvatarViewer.vue 3D 渲染 + 唇形同步
+│       ├── ChatPanel.vue    聊天面板
+│       ├── StudioPage.vue   主页面
+│       └── VoiceClonePanel  语音克隆面板
+├── worker/                  Blender 无头管道
+│   ├── run_head_pipeline.py 头模型生成（MediaPipe → GLB）
+│   ├── head_export.py       头部定向/材质/UV
+│   ├── head_reconstruct.py  人脸重建（EMOCA/MediaPipe）
+│   ├── lip_sync.py          口型同步引擎
+│   └── facial_expressions.py 表情管理
+├── assets/                  静态资产
+│   ├── head/sample_head.glb 默认头像
+│   ├── head/hair/           发型 GLB
+│   ├── head/rig_templates/  骨骼模板
+│   └── library/             Poly Haven 3D 资产
+├── 蒸馏/                    微信人设蒸馏
+│   └── wechat_distill/      提取/分析/部署
+├── docs/                    文档
+│   ├── AVATAR.md            产品文档
+│   ├── AVATAR_HEAD.md       头像流水线
+│   └── AVATAR_VOICE.md      语音克隆
+└── .env.example             环境变量模板
 ```
 
 ---
 
-## 环境变量（常用）
+## 常用命令
 
-| 变量 | 说明 |
-|------|------|
-| `BLENDER_BIN` | Blender 可执行文件（可自动检测） |
-| `RUN_WORKER_SYNC` | `true` = API 内同步跑 Blender |
-| `LLM_API_KEY` | 空则 stub |
-| `WORK_ROOT` | 默认 `./.work` |
+```powershell
+# 一键启动
+.\scripts\start-studio.ps1
+
+# 类型检查
+cd web && npx vue-tsc --noEmit
+
+# 测试
+python -m pytest tests/ -q
+
+# 健康检查
+curl http://localhost:8000/health
+```
+
+---
+
+## 环境变量
+
+| 变量 | 说明 | 默认值 |
+|------|------|--------|
+| `LLM_API_KEY` | DeepSeek API Key | — |
+| `LLM_MODEL` | 模型名称 | `deepseek-chat` |
+| `LLM_BASE_URL` | API 地址 | `https://api.deepseek.com` |
+| `BLENDER_BIN` | Blender 路径 | 自动检测 |
+| `RUN_WORKER_SYNC` | 同步运行 Blender | `true` |
+| `TTS_BACKEND` | 语音引擎 | `gpt_sovits` |
+| `REDIS_URL` | Redis 连接 | `redis://localhost:6379/0` |
+| `CORS_ORIGINS` | 前端地址 | `http://localhost:5173` |
 
 完整列表见 [.env.example](.env.example)。
 
@@ -147,101 +221,19 @@ docs/                架构与路线图
 
 ## API 摘要
 
-| 方法 | 路径 |
-|------|------|
-| `POST` | `/api/v1/sessions` |
-| `POST` | `/api/v1/sessions/{id}/generate` |
-| `POST` | `/api/v1/sessions/{id}/enrich` |
-| `GET` | `/api/v1/sessions/{id}` |
-| `GET` | `/api/v1/jobs/{job_id}` |
-| `GET` | `/files/sessions/{id}/v{n}/preview.glb` |
-
----
-
-## Scene DSL（简表）
-
-| 操作 | 说明 |
-|------|------|
-| `add_environment` | 新建地面与天空 |
-| `update_environment` | enrich 时改环境 preset |
-| `add_curve` | 小路样条 |
-| `spawn_flower` | 5 种花卉 |
-| `spawn_prop` | 树、石、凳、灯、亭、池、建筑块、路标等 |
-| `remove` | 按 id 或 filter 删除 |
-| `add_animation` | 风摆 |
-| `set_camera` | 预览相机 |
-
-枚举见 `orchestrator/enums.py`；细节见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
-
----
-
-## 产物
-
-```
-.work/sessions/{session_id}/v{n}/
-  preview.glb    # Web 预览
-  scene.glb      # 下载
-  scene.blend    # Blender 源文件
-  scene.json     # 库存摘要（enrich 用）
-  thumb.png      # 缩略图
-  job.log        # Blender 日志
-```
-
----
-
-## 测试与检查
-
-```powershell
-python -m pytest tests/ -q
-make lint          # 需安装 ruff
-```
-
----
-
-## Avatar Studio（3D 头像 + 聊天）
-
-**产品文档（SSOT）：** [AVATAR.md](AVATAR.md)（v3.1）
-
-本地 Web 应用：上传正面照生成 3D 头、网页/微信聊天共用 OpenClaw Agent 人设、SQLite 存历史、WebSocket 驱动表演。
-
-```powershell
-# 一键启动（Windows）
-.\scripts\start-studio.ps1
-
-# OpenClaw 微信同步（首次）
-.\scripts\install-openclaw-studio-sync.ps1
-
-# 或手动（开发推荐 venv + --reload）
-.\.venv\Scripts\uvicorn.exe api.main:app --reload --host 127.0.0.1 --port 8000
-cd web && npm run dev
-# → http://localhost:5173/studio
-```
-
-| 功能 | 路径 |
-|------|------|
-| Studio 界面 | `/studio` |
-| 主会话 | `GET /api/v1/conversations/primary` |
-| 网页聊天 | `POST /api/v1/conversations/{id}/messages` → OpenClaw |
-| 上传照片 | `POST .../avatar-from-photo` |
-| 微信 Hook | `POST /hooks/openclaw/ingest` |
-| 实时事件 | `WS /ws/studio` |
-
-验证：`python scripts/test_studio_flow.py` · 详见 AVATAR.md §10、§13
-
----
-
-## 常见问题
-
-**Blender 找不到** — 在 `.env` 设置 `BLENDER_BIN`，并运行 `scripts/blender_create_empty_scene.py`。
-
-**生成失败** — 查 API 终端、`/api/v1/jobs/{id}` 的 `error`，或 `.work/.../job.log`。
-
-**enrich 报错** — 需先有 v1；且存在 `v{n-1}/scene.blend`。
-
-**无 LLM** — 不填 `LLM_API_KEY` 仍可用 stub 生成占位场景。
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| `GET` | `/health` | 健康检查 |
+| `GET` | `/api/v1/conversations/primary` | 获取主会话 |
+| `POST` | `/api/v1/conversations/{id}/messages` | 发送消息 |
+| `POST` | `/api/v1/conversations/{id}/avatar-from-photo` | 上传照片生成头像 |
+| `POST` | `/api/v1/conversations/{id}/voice-profile` | 上传语音参考 |
+| `GET` | `/files/conversations/{id}/head.glb` | 下载头像模型 |
+| `WS` | `/ws/studio` | 实时事件推送 |
+| `POST` | `/hooks/openclaw/ingest` | 微信消息 Webhook |
 
 ---
 
 ## 许可证
 
-内部项目；勿将 `.env` 提交至公开仓库。
+内部项目。`.env` 已加入 `.gitignore`，请勿提交含密钥的配置文件。
