@@ -1,0 +1,1 @@
+"""FastAPI scene-api service."""

@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "performance.v1.json",
+  "title": "Performance v1",
+  "type": "object",
+  "required": ["version", "utterance", "performance"],
+  "properties": {
+    "version": { "type": "string", "const": "1.0" },
+    "utterance": {
+      "type": "object",
+      "required": ["text"],
+      "properties": {
+        "text": { "type": "string" },
+        "lang": { "type": "string" }
+      }
+    },
+    "performance": {
+      "type": "object",
+      "required": ["emotion", "gestures"],
+      "properties": {
+        "emotion": { "type": "string" },
+        "gestures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["clip", "at_ms"],
+            "properties": {
+              "clip": { "type": "string" },
+              "at_ms": { "type": "integer" },
+              "duration_ms": { "type": ["integer", "null"] }
+            }
+          }
+        }
+      }
+    },
+    "audio": {
+      "type": "object",
+      "properties": {
+        "url": { "type": "string" }
+      }
+    }
+  }
+}

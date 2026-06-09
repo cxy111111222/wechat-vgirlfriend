@@ -1,0 +1,32 @@
+{
+  "id": "avatar-studio-sync",
+  "activation": {
+    "onStartup": true
+  },
+  "name": "Avatar Studio Sync",
+  "description": "Sync WeChat (openclaw-weixin) messages to Avatar Studio via studio.ingest",
+  "version": "1.0.0",
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "studioUrl": {
+        "type": "string",
+        "description": "Avatar Studio API base URL",
+        "default": "http://127.0.0.1:8000"
+      },
+      "enabledChannels": {
+        "type": "array",
+        "items": { "type": "string" },
+        "description": "Channel ids to sync (default: openclaw-weixin)",
+        "default": ["openclaw-weixin"]
+      },
+      "timeoutMs": {
+        "type": "integer",
+        "minimum": 500,
+        "maximum": 30000,
+        "default": 8000
+      }
+    }
+  }
+}

@@ -1,0 +1,28 @@
+deepseek:
+  api_key: ""
+  base_url: "https://api.deepseek.com"
+  model: "deepseek-chat"
+  temperature: 0.3
+  max_tokens: 8192
+
+wechat:
+  contact: ""
+  # 数据源: auto（默认，有 xwechat_files 则用 4.x）| wx4 | pywxdump
+  backend: "auto"
+  # 微信 4.x db_storage 路径，留空自动选择主账号
+  xwechat_db_storage: ""
+  # 微信 3.x 合并库（pywxdump init 后写入）
+  merge_db_path: ""
+  my_wxid: ""
+  since_days: 365
+  max_messages: 8000
+  chunk_chars: 12000
+  # 是否包含私聊 / 群聊中该联系人的文本（合并后参与蒸馏）
+  include_private: true
+  include_group: true
+
+skill:
+  name: ""
+  output_dir: ".cursor/skills"
+  focus: "them"
+  extra_instructions: ""

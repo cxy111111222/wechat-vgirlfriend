@@ -1,0 +1,6 @@
+[
+  {"CreateTime": 1704067200, "is_sender": false, "msg": "以后代码评审先看安全再看过度设计"},
+  {"CreateTime": 1704067260, "is_sender": true, "msg": "好的，我按这个顺序来"},
+  {"CreateTime": 1704153600, "is_sender": false, "msg": "文档用中文写，变量名英文，注释只写非显而易见的"},
+  {"CreateTime": 1704153660, "is_sender": false, "msg": "提交信息用 conventional commits，feat/fix 前缀"}
+]
